@@ -1,0 +1,19 @@
+# Autonomy Architecture & Experiment Log
+
+## Run 001: Baseline LLM-Only Guard & Verbose Prompts (Intel i5 CPU)
+* **Git Tag / Commit:** `v0.1-baseline`
+* **Hardware / Runtime:** MacBook Pro (Intel Core i5) | Ollama (`qwen2.5:1.5b` + `deepseek-r1:1.5b`)
+* **Architecture Setup:**
+  * `Fast Reflex`: `qwen2.5:1.5b` (`num_predict=100`, full health JSON + logs)
+  * `Correction Guard`: `qwen2.5:1.5b` (LLM semantic check) + YAML whitelist
+  * `Slow Thinker`: `deepseek-r1:1.5b` (`num_predict=500`, regex markdown extraction)
+
+### Observed Metrics & Failure Modes
+* **Fast Reflex Latency:** `8,667ms – 22,098ms` (too slow for real-time mitigation; occasional JSON truncation).
+* **Slow Thinker Latency:** `64,741ms – 75,011ms` (exceeded 500-token budget inside `<think>` block, falling back to default action).
+* **Guardrail Accuracy:** **High false-positive rate.** The 1.5B guard model hallucinated that degraded metrics were "healthy" and blocked valid `reset_pool` actions, leading to cascading multi-fault deadlocks (`db_locked` + `corrupted_cache` + `connection_leak`).
+
+### Architectural Decisions for Run 002
+1. **Deterministic Guard (`correction_guard.py`):** Replace the slow, hallucinating LLM check with 0ms ground-truth state verification + hard safety rules.
+2. **Token & Context Compression (`fast_reflex.py`):** Strip verbose logs from the reflex prompt and cap output to `60` tokens (`<10 word` reason) to stop JSON truncation and cut CPU inference time.
+3. **Structured Reasoning Output (`slow_thinker.py`):** Switch `deepseek-r1:1.5b` to native `format="json"` with `num_predict=800` and a deterministic priority fallback.
