@@ -1,3 +1,4 @@
+import asyncio
 import sqlite3
 import time
 import random
@@ -49,8 +50,8 @@ async def simulate_system_conditions(request: Request, call_next):
         return await call_next(request)
 
     if STATE["latency_ms"] > 0:
-        time.sleep(STATE["latency_ms"] / 1000.0)
-
+        await asyncio.sleep(STATE["latency_ms"] / 1000.0)
+        
     if STATE["error_rate"] > 0 and random.random() < STATE["error_rate"]:
         log_event("ERROR", f"503 Service Unavailable on {request.url.path}")
         raise HTTPException(status_code=503, detail="Upstream service timeout")

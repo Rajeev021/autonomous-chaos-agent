@@ -43,3 +43,17 @@
 * **Fixes for Run 004:**
   1. Decouple escalation from execution in `orchestrator.py` (`if action != "none" and confidence >= 0.6:`) so `Fast Reflex` executes valid fixes immediately while `Slow Thinker` runs in parallel.
   2. Replace `time.sleep()` with `await asyncio.sleep()` in `environment/mock_service.py`.
+
+---
+
+## Run 004: Decoupled Escalation & Async Server Middleware
+* **Hardware / Runtime:** MacBook Pro (Intel Core i5) | Ollama (`qwen2.5:1.5b` + `deepseek-r1:1.5b`)
+* **Observed Metrics:**
+  * **Zero Server Timeouts:** Replacing `time.sleep()` with `await asyncio.sleep()` completely eliminated `/health` timeouts.
+  * **Parallel Recovery Worked:** `Fast Reflex` healed `corrupt_cache` (`1,870ms`) and `connection_leak` (`reset_pool`) even while `Slow Thinker` was active.
+  * **New Failure Modes Discovered:**
+    1. **Attention Dilution in 1.5B Model:** Passing all 6 raw metrics caused `qwen2.5:1.5b` to overlook `db_locked: True` and output `"All metrics are normal."`
+    2. **CPU Starvation:** Running `deepseek-r1:1.5b` with `num_predict=800` saturated the Intel i5 CPU for >60s, degrading `Fast Reflex` latency from `1.8s` to `17.4s`.
+* **Fixes for Run 005:**
+  1. Pre-filter active anomalies in `brain/fast_reflex.py` so the small model only evaluates active faults.
+  2. Cap `Slow Thinker` to `num_predict=250` so background reasoning cannot starve the reflex thread on CPU.
