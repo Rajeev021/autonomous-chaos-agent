@@ -17,3 +17,15 @@
 1. **Deterministic Guard (`correction_guard.py`):** Replace the slow, hallucinating LLM check with 0ms ground-truth state verification + hard safety rules.
 2. **Token & Context Compression (`fast_reflex.py`):** Strip verbose logs from the reflex prompt and cap output to `60` tokens (`<10 word` reason) to stop JSON truncation and cut CPU inference time.
 3. **Structured Reasoning Output (`slow_thinker.py`):** Switch `deepseek-r1:1.5b` to native `format="json"` with `num_predict=800` and a deterministic priority fallback.
+
+---
+
+## Run 002: Deterministic Guard & Compressed Reflex Prompt
+* **Hardware / Runtime:** MacBook Pro (Intel Core i5) | Ollama (`qwen2.5:1.5b` + `deepseek-r1:1.5b`)
+* **Observed Metrics:**
+  * **Fast Reflex Latency:** Dropped from `8.6s–22s` down to `1,288ms – 2,743ms` (~8x speedup).
+  * **Recovery Success:** 100% instant recovery on `db_lock` and `corrupt_cache`.
+  * **New Failure Mode Discovered (Silent Inaction):** `qwen2.5:1.5b` failed threshold math (`active_connections: 98 >= 85`), outputting `action: "none"` with `confidence: 0.95`. Because `orchestrator.py` didn't treat `"none"` during a degraded state as a failure, `Slow Thinker` was never triggered.
+* **Fixes for Run 003:**
+  1. Add concrete numeric examples in `fast_reflex.py` prompt (`e.g., 98`).
+  2. Treat `action == "none"` while `status == "degraded"` as a triage failure in `orchestrator.py` so `Slow Thinker` wakes up automatically.
