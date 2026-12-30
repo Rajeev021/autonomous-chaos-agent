@@ -1,4 +1,3 @@
-mkdir -p scripts && cat << 'EOF' > scripts/check_telemetry.py
 import sqlite3
 import os
 

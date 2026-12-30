@@ -57,3 +57,14 @@
 * **Fixes for Run 005:**
   1. Pre-filter active anomalies in `brain/fast_reflex.py` so the small model only evaluates active faults.
   2. Cap `Slow Thinker` to `num_predict=250` so background reasoning cannot starve the reflex thread on CPU.
+
+---
+
+## Run 005: Anomaly Pre-Filtering & Bounded CPU Reasoning (Stable Baseline)
+* **Git Tag:** `v0.5-stable-loop`
+* **Hardware / Runtime:** MacBook Pro (Intel Core i5) | Ollama (`qwen2.5:1.5b` + `deepseek-r1:1.5b`)
+* **Observed Metrics:**
+  * **Recovery Rate:** **100% (9/9 faults healed)** across `connection_leak`, `latency_spike`, `db_lock`, and `corrupt_cache` with zero cascading failures.
+  * **Fast Reflex Latency:** `1,232ms – 4,150ms` (average ~2.2s on Intel i5 CPU).
+  * **Guardrail Accuracy:** **100% precision** (0 false positives, 0 data corruption events).
+  * **Escalation Efficiency:** 0 unnecessary wake-ups of `Slow Thinker`—preserving CPU headroom for continuous real-time control.
