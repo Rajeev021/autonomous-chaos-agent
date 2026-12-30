@@ -1,0 +1,28 @@
+We went from analyzing the core research bottlenecks holding back frontier AI labs to building, benchmarking, and hardening a working fast/slow autonomous recovery agent (v0.5-stable-loop) on an Intel Core i5 laptop.
+
+1. Architectural & Theoretical Foundations
+
+• Core Autonomy Bottlenecks: Unpacked why frontier labs (OpenAI, Anthropic) focus on long-horizon reliability, test-time compute, Reinforcement Learning with Verifiable Rewards (RLVR), and avoiding compounding errors across sequential decisions.
+• AGI vs. General Autonomy: Distinguished cognitive breadth (AGI) from independent long-horizon execution (General Autonomy), and explored how hardware constraints push real-world robotics away from power-hungry GPUs toward event-driven neuromorphic silicon and edge NPUs.
+• Fast vs. Slow Cognitive Decoupling: Designed a modular three-tier control architecture (Fast Reflex + Slow Thinker + Correction Guard) to eliminate sequential 10–30 second inference bottlenecks.
+
+2. Hands-On Prototype & Iterative Engineering (v0.1 → v0.5)
+
+We built a complete Python testbed (autonomous-chaos-agent) using FastAPI, SQLite, uv, and Ollama (qwen2.5:1.5b + deepseek-r1:1.5b) and iterated through five documented experiments:
+
+Milestone	Key Architectural Change	Result / Discovery
+v0.1 (Run 001)	Initial modular prototype with LLM-based Correction Guard	Discovered severe CPU latency (8.6s–75s) and false-positive guardrail blocks causing cascading deadlocks.
+v0.2 (Run 002)	Replaced LLM guard with 0ms deterministic state verifier & compressed prompts	Cut reflex latency ~8x (1.3s–2.7s); achieved 100% recovery on db_lock and corrupt_cache; exposed silent inaction on numeric thresholds.
+v0.3 (Run 003)	Added few-shot numeric examples & silent-inaction escalation	Fixed threshold detection (active_connections: 98), uncovering an orchestration race condition and synchronous time.sleep() server blocking.
+v0.4 (Run 004)	Decoupled escalation from execution & converted server middleware to asyncio.sleep()	Eliminated /health timeouts; exposed 1.5B attention dilution and CPU starvation from unbounded deepseek-r1 reasoning.
+v0.5 (Run 005)	Added anomaly pre-filtering & capped Slow Thinker token budget (250 tokens)	100% autonomous recovery (9/9 faults healed) across all four fault types with steady ~1.2s–3.8s latency and zero data corruption.
+
+2. Hands-On Prototype & Iterative Engineering (v0.1 → v0.5)Export to Sheets
+
+3. Complete Documentation & Scaling Blueprint
+
+Your Git repository now contains a self-contained engineering package ready for future expansion:
+• README.md & scripts/inspect_metrics.py: Setup instructions and SQLite telemetry reporting.
+• experiments/RUN_LOG.md: Version-tagged empirical log tracking metrics and fixes across every run.
+• ROADMAP.md: A 5-phase progression from local single-step recovery to multi-step DAG planning, episodic memory, sandboxed code synthesis, RL physics simulation, and edge hardware.
+• PRODUCTION_GAPS.md: A concrete engineering audit detailing the concurrency locks, learned anomaly detectors, durable memory, and event-driven streaming required to move from a laptop prototype to real-world systems.
