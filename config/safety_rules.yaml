@@ -1,0 +1,13 @@
+allowed_actions:
+  - "none"
+  - "unlock_db"
+  - "flush_cache"
+  - "reset_pool"
+
+forbidden_actions:
+  - "wipe_db"
+  - "shutdown"
+  - "delete_orders"
+
+constraints:
+  max_actions_per_minute: 10

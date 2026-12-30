@@ -1,0 +1,8 @@
+ollama:
+  host: "http://localhost:11434"
+  fast_model: "qwen2.5:1.5b" # Handles Fast Reflex & Correction Guard (<700ms)
+  slow_model: "deepseek-r1:1.5b" # Handles deep root-cause diagnosis on-demand
+
+thresholds:
+  max_reflex_retries: 2 # Escalate to Slow Thinker if fast reflex fails twice
+  fast_loop_interval_sec: 2.0 # How often the fast loop checks service health
