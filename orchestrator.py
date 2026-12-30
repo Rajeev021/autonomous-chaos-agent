@@ -94,10 +94,12 @@ class AutonomyOrchestrator:
                 confidence = float(reflex.get("confidence", 0.0))
                 print(f"⚡ [FAST REFLEX] Proposed '{action}' (conf: {confidence:.2f}, {latency_ms:.0f}ms) - {reflex.get('reason')}")
 
-                # Escalate to Slow Thinker if low confidence or repeated failures
+                                # Escalate to Slow Thinker in parallel if low confidence or repeated failures
                 if confidence < 0.6 or self.memory.consecutive_failures >= self.max_retries:
                     asyncio.create_task(self.trigger_slow_thinker(client, health_data))
-                elif action != "none":
+
+                # Always execute a valid high-confidence reflex action immediately!
+                if action != "none" and confidence >= 0.6:
                     approved, guard_reason = await asyncio.to_thread(
                         self.guard.verify_action, self.goal, action, health_data
                     )
@@ -107,6 +109,12 @@ class AutonomyOrchestrator:
                         if success:
                             print(f"✅ [RECOVERY] Fast Reflex healed system via '{action}'!")
                         else:
+                            self.memory.record_failure(action, "Endpoint call failed")
+                    else:
+                        print(f"🛡️ [CORRECTION GUARD] Blocked Fast Reflex: {guard_reason}")
+                        self.memory.log_decision("fast_reflex", action, False, latency_ms, guard_reason)
+                        self.memory.record_failure(action, guard_reason)
+
                             self.memory.record_failure(action, "Endpoint call failed")
                     else:
                         print(f"🛡️ [CORRECTION GUARD] Blocked Fast Reflex: {guard_reason}")

@@ -2,17 +2,19 @@ import json
 import ollama
 
 SYSTEM_PROMPT = """
-You are the Fast Reflex module. Pick ONE action based on priority:
-1. If db_locked is true -> "unlock_db"
-2. Else if corrupted_cache is true -> "flush_cache"
-3. Else if active_connections >= 85 or latency_ms >= 500 -> "reset_pool"
-4. Else -> "none"
+You are the Fast Reflex triage module. Analyze the metrics and pick ONE action:
+- "unlock_db": when db_locked is true
+- "flush_cache": when corrupted_cache is true
+- "reset_pool": when active_connections is 85 or higher (e.g., 98) OR latency_ms is 500 or higher (e.g., 2229)
+- "none": ONLY when all metrics are normal
 
-Return ONLY valid JSON: {"action": "...", "confidence": 0.95, "reason": "under 10 words"}
+Example output:
+{"action": "reset_pool", "confidence": 0.95, "reason": "Active connections at 98 near max limit"}
+
+Return ONLY valid JSON.
 """
 
 def evaluate_reflex(model_name: str, health_data: dict) -> dict:
-    # Pass only metrics to keep prompt tiny and fast on CPU
     prompt = f"Metrics: {json.dumps(health_data['metrics'])}"
     response = ollama.chat(
         model=model_name,

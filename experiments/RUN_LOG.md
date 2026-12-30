@@ -29,3 +29,17 @@
 * **Fixes for Run 003:**
   1. Add concrete numeric examples in `fast_reflex.py` prompt (`e.g., 98`).
   2. Treat `action == "none"` while `status == "degraded"` as a triage failure in `orchestrator.py` so `Slow Thinker` wakes up automatically.
+
+---
+
+## Run 003: Few-Shot Threshold Examples & Silent-Inaction Escalation
+* **Hardware / Runtime:** MacBook Pro (Intel Core i5) | Ollama (`qwen2.5:1.5b` + `deepseek-r1:1.5b`)
+* **Observed Metrics:**
+  * **Prompt Improvement:** `qwen2.5:1.5b` accurately identified `active_connections: 98` and proposed `reset_pool` (`conf: 0.95`).
+  * **Escalation Triggered:** Treating `action: "none"` during a degraded state successfully woke `deepseek-r1:1.5b` after 2 misses.
+  * **Two Control-Loop Bugs Discovered:**
+    1. **Mutually Exclusive Escalation (`orchestrator.py`):** Using `elif action != "none":` caused the orchestrator to *discard* valid `Fast Reflex` fixes (`reset_pool`, `flush_cache`) whenever `consecutive_failures >= 2` triggered `Slow Thinker`.
+    2. **Event-Loop Blocking (`mock_service.py`):** Synchronous `time.sleep()` inside FastAPI middleware froze the server during `latency_spike`, causing `/health` checks to time out (`Waiting for mock_service`).
+* **Fixes for Run 004:**
+  1. Decouple escalation from execution in `orchestrator.py` (`if action != "none" and confidence >= 0.6:`) so `Fast Reflex` executes valid fixes immediately while `Slow Thinker` runs in parallel.
+  2. Replace `time.sleep()` with `await asyncio.sleep()` in `environment/mock_service.py`.
