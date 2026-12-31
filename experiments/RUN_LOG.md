@@ -68,3 +68,13 @@
   * **Fast Reflex Latency:** `1,232ms – 4,150ms` (average ~2.2s on Intel i5 CPU).
   * **Guardrail Accuracy:** **100% precision** (0 false positives, 0 data corruption events).
   * **Escalation Efficiency:** 0 unnecessary wake-ups of `Slow Thinker`—preserving CPU headroom for continuous real-time control.
+
+---
+
+## Run 006: Affective State & Homeostatic Drives (`brain/affective_state.py`)
+* **Git Tag:** `v0.6-affective-loop`
+* **Hardware / Runtime:** MacBook Pro (Intel Core i5) | Ollama (`qwen2.5:1.5b` + `deepseek-r1:1.5b`)
+* **Observed Metrics:**
+  * **Recovery Rate:** **100% (5/5 faults healed)** on first reflex pass (`corrupt_cache`, `db_lock`, `connection_leak`).
+  * **Affective Regulation:** `Anxiety` spiked to `0.30` on fault detection and decayed back to `0.00` post-recovery; `Frustration` and `Fatigue` remained at `0.00` with zero unnecessary `Slow Thinker` escalations.
+  * **Fast Reflex Latency:** `1,256ms – 6,457ms` (steady ~1.7s average after initial cold start).
