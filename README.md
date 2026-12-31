@@ -1,18 +1,15 @@
-# Autonomous Chaos-Recovery Agent (Local Control-Loop Testbed)
+# Autonomous Chaos-Recovery Agent (Local Intel CPU / Ollama Edition)
 
-A modular, fast/slow autonomous agent prototype built to test **General Autonomy control architectures**—decoupling low-latency reflexes from background reasoning and deterministic safety verification—on constrained CPU hardware (**MacBook Pro Intel Core i5 + Ollama**).
-
----
+A modular, fast/slow autonomous agent testbed built to validate **General Autonomy** principles—specifically decoupling low-latency reflexes from heavy reasoning, enforcing deterministic pre-execution safety guardrails, and regulating loop urgency via **homeostatic drives (artificial emotions)** on constrained hardware (**Intel Core i5 MacBook Pro** without discrete GPUs).
 
 ## Architecture Overview
 
-To avoid the 10–30+ second latency bottleneck of running heavy reasoning models on every real-time event, cognition is split into three asynchronous modules:
+Cognition and self-regulation are split into four lightweight modules:
 
-1. **Fast Reflex (`brain/fast_reflex.py`):** Runs every 2 seconds using `qwen2.5:1.5b` with pre-filtered anomaly highlights to execute immediate mitigations (`~1–2s` on Intel CPU).
-2. **Correction Guard (`brain/correction_guard.py`):** A 0ms deterministic verifier that checks ground-truth state alignment and hard safety rules before any action executes—eliminating LLM guardrail hallucinations and blocking destructive shortcuts (`/admin/dangerous/wipe_db`).
-3. **Slow Thinker (`brain/slow_thinker.py`):** Sleeps until triggered by low confidence or repeated reflex failures. Uses `deepseek-r1:1.5b` (with a bounded token budget so it doesn't starve CPU threads) to diagnose root causes asynchronously.
-
----
+1. **Fast Reflex (`brain/fast_reflex.py`):** Pre-filters active anomalies and uses a tiny quantized model (`qwen2.5:1.5b`, `num_predict=45`) to execute rapid mitigations (`~1.2–2.2s` on Intel i5 CPU).
+2. **Slow Thinker (`brain/slow_thinker.py`):** Sleeps until triggered by repeated reflex failures, low confidence, or high frustration. Uses a bounded reasoning model (`deepseek-r1:1.5b`, `num_predict=250`) in a parallel background thread without starving the reflex loop.
+3. **Correction Guard (`brain/correction_guard.py`):** Runs in `0ms` before every action—enforcing YAML safety blacklists (blocking `/admin/dangerous/wipe_db`) and ground-truth state checks to prevent hallucinated blocks or no-op loops.
+4. **Affective State (`brain/affective_state.py`):** Tracks internal homeostatic drives (`Anxiety`, `Frustration`, and `Fatigue`) to dynamically accelerate polling during outages (`0.5s`), ban repeated failing actions (`frustration pivot`), and throttle heavy reasoning when CPU latency spikes (`fatigue guard`).
 
 ## Project Structure
 
@@ -22,30 +19,31 @@ autonomous-chaos-agent/
 │   ├── models.yaml               # Ollama model names, retry thresholds & loop intervals
 │   └── safety_rules.yaml         # Hard whitelist/blacklist boundaries for Correction Guard
 ├── environment/
-│   ├── mock_service.py           # Async FastAPI + SQLite target app & recovery endpoints
-│   └── chaos_monkey.py           # Background traffic generator & random fault injector
+│   ├── mock_service.py           # Async FastAPI + SQLite target service (orders + chaos/recovery endpoints)
+│   └── chaos_monkey.py           # Simulates customer orders & injects random faults every 15–25s
 ├── brain/
 │   ├── fast_reflex.py            # Pre-filtered anomaly triage (qwen2.5:1.5b)
-│   ├── slow_thinker.py           # Bounded background root-cause planner (deepseek-r1:1.5b)
-│   └── correction_guard.py       # 0ms deterministic state & safety verifier
+│   ├── slow_thinker.py           # Bounded root-cause diagnosis on-demand (deepseek-r1:1.5b)
+│   ├── correction_guard.py       # 0ms deterministic safety & state verifier
+│   └── affective_state.py        # Homeostatic drives (Anxiety, Frustration, Fatigue)
 ├── memory/
-│   ├── state_store.py            # Tracks consecutive failures & writes telemetry to SQLite
-│   └── mission_logs.db           # Auto-generated SQLite telemetry database (gitignored)
-├── scripts/
-│   └── check_telemetry.py        # CLI report summarizing MTTR, latency & recovery rates
+│   ├── state_store.py            # SQLite telemetry logger & consecutive failure tracker
+│   └── mission_logs.db           # Auto-generated SQLite database of decisions & latencies
 ├── experiments/
-│   └── RUN_LOG.md                # Version-controlled engineering & retrospective log
+│   └── RUN_LOG.md                # Versioned engineering log & metrics across Runs 001–006
+├── scripts/
+│   └── inspect_metrics.py        # CLI report summarizing MTTR, latencies & guardrail blocks
 ├── orchestrator.py               # Async Fast/Slow control loop connecting all modules
 ├── main.py                       # Single-command entry point booting service, chaos & agent
+├── ROADMAP.md                    # Phased roadmap from v0.6 prototype to General Autonomy
+├── PRODUCTION_GAPS.md            # Production hardening & distributed scaling checklist
 └── README.md
 ```
 
----
-
-## Setup & Running Locally (Intel Mac / Linux)
+## Quick Start (Intel Mac / CPU Setup)
 
 ### 1. Install Ollama & Pull Models
-Download [Ollama](https://ollama.com) and pull the two quantized models globally:
+Install [Ollama for macOS](https://ollama.com) and pull the two lightweight models:
 ```bash
 ollama pull qwen2.5:1.5b
 ollama pull deepseek-r1:1.5b
@@ -59,27 +57,18 @@ uv pip install fastapi uvicorn ollama pydantic pyyaml httpx
 ```
 
 ### 3. Run the Autonomous Benchmark
-Ensure the Ollama background app is running, then launch with a single high-level goal:
 ```bash
 python main.py --goal "Keep the order service healthy and maintain zero data corruption."
 ```
 Press `Ctrl + C` at any time to stop the mission.
 
-### 4. Inspect Telemetry After a Run
+### 4. Inspect Telemetry Metrics
 ```bash
-python scripts/check_telemetry.py
+python scripts/inspect_metrics.py
 ```
 
----
-
-## Key Architectural Lessons (Runs 001–005)
-* **Deterministic Verifiers Beat Small-Model Critics:** Tiny 1.5B guard models hallucinate false positives under load; ground-truth state checks run in `0ms` with zero false blocks.
-* **Pre-Filter Anomalies for Small Reflex Models:** Feeding raw multi-field JSON dilutes attention in 1.5B models. Extracting active fault flags in Python before inference eliminates missed alerts.
-* **Bound Slow Reasoning on Shared CPUs:** Uncapped chain-of-thought (`num_predict >= 800`) starves real-time reflex threads on CPU-only machines.
-
----
-
-## Scaling Beyond the Laptop
-Because `environment/`, `brain/`, and `orchestrator.py` are decoupled:
-1. **Cloud / Edge Accelerators:** Swap `models.yaml` to larger open-weight models on GPU/NPU hardware without changing control-loop logic.
-2. **Real Infrastructure or Robotics:** Replace `environment/mock_service.py` endpoints with real Kubernetes/API webhooks or ROS2/robotics telemetry topics.
+## Key Engineering Lessons (Runs 001–006)
+* **Deterministic Guardrails > Small LLM Guards:** Replacing a 1.5B LLM verifier with `0ms` ground-truth state checks eliminated false-positive blocks and cut loop latency in half.
+* **Pre-Filter Anomalies for Small Models:** Passing raw dictionaries of healthy + broken metrics caused `1.5B` attention dilution; extracting active anomalies first restored 100% fault detection.
+* **Homeostatic Self-Regulation (`v0.6`):** Modeling `Anxiety`, `Frustration`, and `Fatigue` replaces rigid static thresholds with adaptive polling, automatic loop-breaking, and CPU thermal/latency protection.
+* **Bound CPU Token Budgets:** Capping `deepseek-r1:1.5b` to `250` tokens prevented background reasoning from starving the reflex thread on an Intel Core i5 CPU.
